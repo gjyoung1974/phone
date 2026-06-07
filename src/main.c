@@ -3,8 +3,10 @@
 #include <string.h>
 #include <signal.h>
 #include <unistd.h>
+#ifndef NO_READLINE
 #include <readline/readline.h>
 #include <readline/history.h>
+#endif
 #include "at.h"
 #include "call.h"
 #include "sms.h"
@@ -156,15 +158,33 @@ int main(int argc, char *argv[]) {
     print_usage();
     printf("\n");
 
+#ifdef NO_READLINE
+    char _linebuf[256];
+#endif
     char *line;
-    while (!g_quit && (line = readline("> ")) != NULL) {
+    while (!g_quit) {
+#ifdef NO_READLINE
+        fputs("> ", stdout); fflush(stdout);
+        if (!fgets(_linebuf, sizeof(_linebuf), stdin)) break;
+        _linebuf[strcspn(_linebuf, "\n")] = '\0';
+        line = _linebuf;
+#else
+        line = readline("> ");
+        if (!line) break;
         if (*line) add_history(line);
-
+#endif
         char *tok = strtok(line, " \t\n");
-        if (!tok) { free(line); continue; }
+        if (!tok) {
+#ifndef NO_READLINE
+            free(line);
+#endif
+            continue;
+        }
 
         if (!strcmp(tok, "quit") || !strcmp(tok, "q") || !strcmp(tok, "exit")) {
+#ifndef NO_READLINE
             free(line);
+#endif
             break;
         } else if (!strcmp(tok, "help") || !strcmp(tok, "?")) {
             print_usage();
@@ -209,7 +229,9 @@ int main(int argc, char *argv[]) {
             printf("Unknown command '%s'. Type 'help' for commands.\n", tok);
         }
 
+#ifndef NO_READLINE
         free(line);
+#endif
     }
 
     printf("\nShutting down...\n");

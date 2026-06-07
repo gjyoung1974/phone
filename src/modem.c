@@ -1,5 +1,6 @@
 #include "modem.h"
 #include "at.h"
+#include "call.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -69,10 +70,12 @@ void modem_reset(void) {
         nanosleep(&ts, NULL);
     }
 
-    if (ready)
+    if (ready) {
+        call_setup_modem();
         printf("\nModem ready.\n");
-    else
+    } else {
         printf("\nModem did not respond within 30 s.\n");
+    }
 }
 
 void modem_info(void) {
