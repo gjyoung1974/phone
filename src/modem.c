@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <time.h>
 
 void modem_signal(void) {
     at_response_t *r = at_cmd("AT+CSQ", 3000);
@@ -23,6 +24,55 @@ void modem_signal(void) {
         }
     }
     at_response_free(r);
+}
+
+void modem_reset(void) {
+    printf("Resetting modem (AT+CFUN=1,1)...\n");
+    fflush(stdout);
+
+    at_response_t *r = at_cmd("AT+CFUN=1,1", 5000);
+    at_response_free(r);  /* response (or NULL) doesn't matter — reset is in flight */
+
+    /* Give the modem a moment to actually go down before we start polling. */
+    struct timespec ts = { .tv_sec = 2, .tv_nsec = 0 };
+    nanosleep(&ts, NULL);
+
+    /* Poll up to 30 s, printing a dot each attempt so the user sees progress. */
+    struct timespec deadline;
+    clock_gettime(CLOCK_REALTIME, &deadline);
+    deadline.tv_sec += 30;
+
+    printf("Waiting for modem");
+    fflush(stdout);
+
+    int ready = 0;
+    for (;;) {
+        struct timespec now;
+        clock_gettime(CLOCK_REALTIME, &now);
+        if (now.tv_sec > deadline.tv_sec ||
+            (now.tv_sec == deadline.tv_sec && now.tv_nsec >= deadline.tv_nsec))
+            break;
+
+        putchar('.');
+        fflush(stdout);
+
+        r = at_cmd("AT", 1000);
+        if (r && r->result == AT_OK) {
+            at_response_free(r);
+            ready = 1;
+            break;
+        }
+        at_response_free(r);
+
+        ts.tv_sec = 0;
+        ts.tv_nsec = 500000000L;
+        nanosleep(&ts, NULL);
+    }
+
+    if (ready)
+        printf("\nModem ready.\n");
+    else
+        printf("\nModem did not respond within 30 s.\n");
 }
 
 void modem_info(void) {

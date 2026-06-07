@@ -66,6 +66,7 @@ static void print_usage(void) {
         "Modem:\n"
         "  signal                 Show signal quality\n"
         "  info                   Show modem and network info\n"
+        "  reset                  Soft-reset modem and wait for it to come back\n"
         "Other:\n"
         "  at <cmd>               Send a raw AT command\n"
         "  help                   Show this help\n"
@@ -199,6 +200,8 @@ int main(int argc, char *argv[]) {
             modem_signal();
         } else if (!strcmp(tok, "info")) {
             modem_info();
+        } else if (!strcmp(tok, "reset")) {
+            modem_reset();
         } else if (!strcmp(tok, "at")) {
             char *rest = strtok(NULL, "\n");
             cmd_at(rest);
